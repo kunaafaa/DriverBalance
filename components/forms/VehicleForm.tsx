@@ -1,5 +1,6 @@
 "use client";
 
+import { useState, useEffect, useRef } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { vehicleSchema } from "@/lib/utils/validation";
@@ -19,6 +20,7 @@ export default function VehicleForm({ initialData, customers, onSubmit, onCancel
   const {
     register,
     handleSubmit,
+    setValue,
     formState: { errors, isSubmitting },
   } = useForm<VehicleFormData>({
     resolver: zodResolver(vehicleSchema) as any,
@@ -29,23 +31,74 @@ export default function VehicleForm({ initialData, customers, onSubmit, onCancel
     },
   });
 
+  const [customerQuery, setCustomerQuery] = useState("");
+  const [showDropdown, setShowDropdown] = useState(false);
+  const dropdownRef = useRef<HTMLDivElement>(null);
+  const isDisabled = !!initialData;
+
+  useEffect(() => {
+    if (initialData?.customer_id && customers.length > 0) {
+      const found = customers.find((c) => c.id === initialData.customer_id);
+      if (found) setCustomerQuery(`${found.name} (${found.phone})`);
+    }
+  }, [initialData, customers]);
+
+  useEffect(() => {
+    function handleClickOutside(e: MouseEvent) {
+      if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
+        setShowDropdown(false);
+      }
+    }
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
+  const filteredCustomers = customers.filter((c) =>
+    c.name.toLowerCase().includes(customerQuery.toLowerCase()) ||
+    (c.phone || "").toLowerCase().includes(customerQuery.toLowerCase())
+  );
+
+  const handleSelectCustomer = (c: Customer) => {
+    setValue("customer_id", c.id);
+    setCustomerQuery(`${c.name} (${c.phone})`);
+    setShowDropdown(false);
+  };
+
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <div className="space-y-2">
+        <div className="space-y-2 relative" ref={dropdownRef}>
           <label className="text-sm font-semibold text-gray-700">Owner / Customer</label>
-          <select
-            {...register("customer_id")}
-            disabled={!!initialData}
+          <input type="hidden" {...register("customer_id")} />
+          <input
+            type="text"
+            value={customerQuery}
+            onChange={(e) => {
+              setCustomerQuery(e.target.value);
+              setValue("customer_id", "");
+              setShowDropdown(true);
+            }}
+            onFocus={() => { if (!isDisabled) setShowDropdown(true); }}
+            disabled={isDisabled}
+            placeholder="Search customer by name or phone..."
+            autoComplete="off"
             className="w-full px-4 py-3 rounded-xl border border-[#222222] focus:ring-2 focus:ring-[#A855F7] focus:border-[#1A1A1A] transition-all outline-none bg-[#0D0D0D] disabled:bg-[#111111] disabled:cursor-not-allowed"
-          >
-            <option value="">Select a customer...</option>
-            {customers.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name} ({c.phone})
-              </option>
-            ))}
-          </select>
+          />
+          {showDropdown && !isDisabled && filteredCustomers.length > 0 && (
+            <div className="absolute z-50 top-full left-0 right-0 mt-1 max-h-56 overflow-y-auto bg-[#111111] border border-[#222222] rounded-xl shadow-lg">
+              {filteredCustomers.map((c) => (
+                <button
+                  key={c.id}
+                  type="button"
+                  onMouseDown={() => handleSelectCustomer(c)}
+                  className="w-full text-left px-4 py-2.5 hover:bg-[#A855F7]/20 text-white text-sm transition-colors"
+                >
+                  <span className="font-semibold">{c.name}</span>
+                  {c.phone && <span className="text-gray-400 ml-2 text-xs">{c.phone}</span>}
+                </button>
+              ))}
+            </div>
+          )}
           {errors.customer_id && <p className="text-red-500 text-xs font-medium">{errors.customer_id.message}</p>}
         </div>
 

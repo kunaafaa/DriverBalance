@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import BillsTable from "@/components/tables/BillsTable";
 import { Bill } from "@/lib/types";
 import { formatCurrency } from "@/lib/utils/formatting";
-import { Plus, CreditCard } from "lucide-react";
+import { Plus, CreditCard, Search } from "lucide-react";
 import Link from "next/link";
 import axios from "axios";
 
@@ -19,6 +19,7 @@ export default function BillsPage() {
   const [bills, setBills] = useState<Bill[]>([]);
   const [loading, setLoading] = useState(true);
   const [status, setStatus] = useState("");
+  const [search, setSearch] = useState("");
 
   const fetchBills = async (statusFilter = "") => {
     setLoading(true);
@@ -66,6 +67,15 @@ export default function BillsPage() {
     }
   };
 
+  const filteredBills = bills.filter((b) => {
+    const q = search.toLowerCase();
+    return (
+      (b.bill_number || "").toLowerCase().includes(q) ||
+      (b.vendors?.name || "").toLowerCase().includes(q) ||
+      String(b.amount || "").includes(q)
+    );
+  });
+
   const totalOutstanding = bills.reduce(
     (acc, b) => acc + Math.max(0, Number(b.amount || 0) - Number(b.amount_paid || 0)),
     0
@@ -88,7 +98,7 @@ export default function BillsPage() {
       </div>
 
       <div className="flex flex-col md:flex-row gap-4 items-center bg-[#0D0D0D] p-4 rounded-3xl border border-[#1A1A1A] shadow-sm">
-        <div className="flex gap-2 flex-1">
+        <div className="flex gap-2 flex-1 flex-wrap">
           {STATUS_FILTERS.map((f) => (
             <button
               key={f.value}
@@ -100,6 +110,16 @@ export default function BillsPage() {
               {f.label}
             </button>
           ))}
+        </div>
+        <div className="relative w-full md:w-64">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+          <input
+            type="text"
+            placeholder="Search bill #, vendor, amount..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="w-full pl-9 pr-4 py-2.5 bg-[#111111] rounded-2xl border border-[#1A1A1A] focus:bg-[#0D0D0D] focus:border-purple-900 transition-all outline-none font-medium text-sm"
+          />
         </div>
         <div className="flex items-center gap-2 px-5 py-3 bg-[#111111] rounded-2xl border border-[#1A1A1A]">
           <CreditCard className="w-4 h-4 text-amber-400" />
@@ -114,7 +134,7 @@ export default function BillsPage() {
           <p className="mt-4 text-gray-500 font-bold">Loading bills...</p>
         </div>
       ) : (
-        <BillsTable bills={bills} onDelete={handleDelete} onRecordPayment={handleRecordPayment} />
+        <BillsTable bills={filteredBills} onDelete={handleDelete} onRecordPayment={handleRecordPayment} />
       )}
     </div>
   );

@@ -12,10 +12,10 @@ export default function VendorsPage() {
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
 
-  const fetchVendors = async (searchQuery = "") => {
+  const fetchVendors = async () => {
     setLoading(true);
     try {
-      const { data } = await axios.get(`/api/vendors`, { params: { search: searchQuery } });
+      const { data } = await axios.get(`/api/vendors`);
       setVendors(data);
     } catch (error) {
       console.error("Failed to fetch vendors", error);
@@ -25,21 +25,27 @@ export default function VendorsPage() {
   };
 
   useEffect(() => {
-    const timer = setTimeout(() => {
-      fetchVendors(search);
-    }, 500);
-    return () => clearTimeout(timer);
-  }, [search]);
+    fetchVendors();
+  }, []);
 
   const handleDelete = async (id: string) => {
     if (!confirm("Delete this vendor?")) return;
     try {
       await axios.delete(`/api/vendors/${id}`);
-      fetchVendors(search);
+      fetchVendors();
     } catch (error) {
       alert("Failed to delete vendor");
     }
   };
+
+  const filteredVendors = vendors.filter((v) => {
+    const q = search.toLowerCase();
+    return (
+      v.name.toLowerCase().includes(q) ||
+      (v.contact_person || "").toLowerCase().includes(q) ||
+      (v.category || "").toLowerCase().includes(q)
+    );
+  });
 
   return (
     <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
@@ -76,7 +82,7 @@ export default function VendorsPage() {
           <p className="mt-4 text-gray-500 font-bold">Loading vendors...</p>
         </div>
       ) : (
-        <VendorsTable vendors={vendors} onDelete={handleDelete} />
+        <VendorsTable vendors={filteredVendors} onDelete={handleDelete} />
       )}
     </div>
   );

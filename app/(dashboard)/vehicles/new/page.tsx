@@ -19,7 +19,7 @@ function VehicleContent() {
   useEffect(() => {
     const fetchCustomers = async () => {
       try {
-        const { data } = await axios.get("/api/customers");
+        const { data } = await axios.get("/api/customers", { params: { all: "true" } });
         setCustomers(data.data);
       } catch (error) {
         console.error("Failed to load customers");

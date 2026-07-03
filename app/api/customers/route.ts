@@ -15,10 +15,22 @@ export async function GET(request: NextRequest) {
 
   const supabase = createClient();
   const { searchParams } = new URL(request.url);
+  const all = searchParams.get("all") === "true";
   const page = Math.max(1, parseInt(searchParams.get("page") || "1"));
   const limit = Math.min(100, Math.max(1, parseInt(searchParams.get("limit") || "10")));
   const search = searchParams.get("search") || "";
   const offset = (page - 1) * limit;
+
+  if (all) {
+    let q = supabase.from("customers").select("id, name, phone");
+    if (search) q = q.or(`name.ilike.%${search}%,phone.ilike.%${search}%`);
+    const { data, error } = await q.order("name", { ascending: true });
+    if (error) {
+      log("ERROR", "Failed to fetch all customers", request, { error: error.message });
+      return secureJson({ error: "Failed to fetch customers" }, 400);
+    }
+    return secureJson({ data, pagination: null });
+  }
 
   let query = supabase.from("customers").select("*", { count: "exact" });
 

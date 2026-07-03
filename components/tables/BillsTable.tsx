@@ -30,7 +30,7 @@ export default function BillsTable({ bills, onDelete, onRecordPayment }: BillsTa
           <thead>
             <tr className="bg-[#111111] border-b border-[#1A1A1A]">
               <th className="px-6 py-4 text-xs font-bold text-gray-400 uppercase tracking-wider">Vendor</th>
-              <th className="px-6 py-4 text-xs font-bold text-gray-400 uppercase tracking-wider">Due Date</th>
+              <th className="px-6 py-4 text-xs font-bold text-gray-400 uppercase tracking-wider">Issue Date</th>
               <th className="px-6 py-4 text-xs font-bold text-gray-400 uppercase tracking-wider">Amount</th>
               <th className="px-6 py-4 text-xs font-bold text-gray-400 uppercase tracking-wider">Balance Due</th>
               <th className="px-6 py-4 text-xs font-bold text-gray-400 uppercase tracking-wider">Status</th>

@@ -41,6 +41,7 @@ export default function BillForm({ initialData, onSubmit, onCancel }: BillFormPr
         }
       : {
           bill_date: new Date().toISOString().split("T")[0],
+          due_date: new Date().toISOString().split("T")[0],
           category: "cogs_parts",
           amount: 0,
           vat_amount: 0,
@@ -105,7 +106,7 @@ export default function BillForm({ initialData, onSubmit, onCancel }: BillFormPr
         </div>
 
         <div className="space-y-2">
-          <label className="text-sm font-semibold text-gray-700">Due Date</label>
+          <label className="text-sm font-semibold text-gray-700">Issue Date</label>
           <input
             {...register("due_date")}
             type="date"
