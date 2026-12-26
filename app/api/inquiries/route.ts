@@ -1,7 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { NextRequest } from "next/server";
 import { requireAuth, checkRateLimit, log, secureJson } from "@/lib/utils/api-security";
-import { INQUIRY_STATUSES } from "@/lib/utils/inquiries";
+import { INQUIRY_STATUSES, getSourceCodesMatching } from "@/lib/utils/inquiries";
 
 const SEARCH_COLUMNS = ["name", "phone", "vehicle", "service", "details", "utm_source", "source_page"];
 
@@ -32,7 +32,12 @@ export async function GET(request: NextRequest) {
     // Values are quoted so commas and brackets are literal. Characters special to the
     // quoting or to LIKE become "_", which matches any single character.
     const term = search.replace(/[\\"%*]/g, "_");
-    query = query.or(SEARCH_COLUMNS.map((col) => `${col}.ilike."%${term}%"`).join(","));
+    query = query.or(
+      [
+        ...SEARCH_COLUMNS.map((col) => `${col}.ilike."%${term}%"`),
+        ...getSourceCodesMatching(search).map((code) => `utm_source.ilike.${code}`),
+      ].join(",")
+    );
   }
 
   const { data, error, count } = await query

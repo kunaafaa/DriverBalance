@@ -52,12 +52,15 @@ export default function Sidebar() {
   const pathname = usePathname();
   const [newInquiries, setNewInquiries] = useState(0);
 
-  // Refresh on navigation, after an inquiry is updated, and once a minute
+  // Refresh on navigation, after an inquiry is updated or deleted, and once a minute
   useEffect(() => {
+    let latest = 0;
     const refresh = async () => {
+      const request = ++latest;
       try {
         const { data } = await axios.get("/api/inquiries", { params: { status: "new", limit: 1 } });
-        setNewInquiries(data.pagination?.total ?? 0);
+        // Ignore a slow response that a newer request has replaced
+        if (request === latest) setNewInquiries(data.pagination?.total ?? 0);
       } catch (error) {
         console.error("Failed to fetch new inquiry count", error);
       }
@@ -66,6 +69,7 @@ export default function Sidebar() {
     const timer = setInterval(refresh, 60_000);
     window.addEventListener(INQUIRIES_CHANGED_EVENT, refresh);
     return () => {
+      latest = -1;
       clearInterval(timer);
       window.removeEventListener(INQUIRIES_CHANGED_EVENT, refresh);
     };
@@ -94,9 +98,9 @@ export default function Sidebar() {
               {item.href === "/inquiries" && newInquiries > 0 && (
                 <span
                   aria-label={`${newInquiries} new`}
-                  className={`ml-auto min-w-6 px-2 py-0.5 rounded-full text-center text-xs font-black ${isActive ? "bg-white text-[#7E22CE]" : "bg-[#A855F7] text-white"}`}
+                  className={`ml-auto flex-shrink-0 inline-flex items-center justify-center min-w-6 h-6 px-1.5 rounded-full text-xs font-bold tabular-nums ${isActive ? "bg-white text-[#7E22CE]" : "bg-[#A855F7] text-white"}`}
                 >
-                  {newInquiries}
+                  {newInquiries > 99 ? "99+" : newInquiries}
                 </span>
               )}
             </Link>
