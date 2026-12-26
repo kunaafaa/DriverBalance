@@ -300,3 +300,23 @@ export interface ServiceHistory {
   notes?: string;
   created_at: string;
 }
+
+export type InquiryStatus = "new" | "contacted" | "booked" | "closed";
+
+export interface Inquiry {
+  id: string;
+  created_at: string | null;
+  name: string;
+  phone: string;
+  vehicle: string | null;
+  service: string | null;
+  details: string | null;
+  source_page: string | null;
+  utm_source: string | null;
+  utm_medium: string | null;
+  utm_campaign: string | null;
+  gclid: string | null;
+  marketing_consent: boolean;
+  status: InquiryStatus;
+  notes: string | null;
+}

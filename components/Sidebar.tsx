@@ -1,5 +1,7 @@
 "use client";
 
+import { useEffect, useState } from "react";
+import axios from "axios";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -18,13 +20,16 @@ import {
   PieChart,
   Clock,
   FileDown,
+  Inbox,
   LogOut
 } from "lucide-react";
 import { signOut } from "next-auth/react";
 import Logo from "./Logo";
+import { INQUIRIES_CHANGED_EVENT } from "@/lib/utils/inquiries";
 
 const menuItems = [
   { name: "Dashboard", icon: BarChart2, href: "/" },
+  { name: "Inquiries", icon: Inbox, href: "/inquiries" },
   { name: "Customers", icon: Users, href: "/customers" },
   { name: "Vehicles", icon: Car, href: "/vehicles" },
   { name: "Appointments", icon: Calendar, href: "/appointments" },
@@ -45,14 +50,34 @@ const reportItems = [
 
 export default function Sidebar() {
   const pathname = usePathname();
+  const [newInquiries, setNewInquiries] = useState(0);
+
+  // Refresh on navigation, after an inquiry is updated, and once a minute
+  useEffect(() => {
+    const refresh = async () => {
+      try {
+        const { data } = await axios.get("/api/inquiries", { params: { status: "new", limit: 1 } });
+        setNewInquiries(data.pagination?.total ?? 0);
+      } catch (error) {
+        console.error("Failed to fetch new inquiry count", error);
+      }
+    };
+    refresh();
+    const timer = setInterval(refresh, 60_000);
+    window.addEventListener(INQUIRIES_CHANGED_EVENT, refresh);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener(INQUIRIES_CHANGED_EVENT, refresh);
+    };
+  }, [pathname]);
 
   return (
-    <aside className="hidden md:flex flex-col w-72 bg-[#0D0D0D] border-r border-[#1A1A1A] z-20">
+    <aside className="hidden md:flex flex-col w-72 h-screen bg-[#0D0D0D] border-r border-[#1A1A1A] z-20">
       <div className="p-8">
         <Logo />
       </div>
 
-      <nav className="flex-1 px-4 space-y-1">
+      <nav className="flex-1 min-h-0 overflow-y-auto px-4 space-y-1">
         {menuItems.map((item) => {
           const isActive = pathname === item.href;
           return (
@@ -66,6 +91,14 @@ export default function Sidebar() {
             >
               <item.icon className={`w-5 h-5 ${isActive ? "text-white" : "group-hover:text-white"}`} />
               <span className="font-bold text-sm tracking-tight">{item.name}</span>
+              {item.href === "/inquiries" && newInquiries > 0 && (
+                <span
+                  aria-label={`${newInquiries} new`}
+                  className={`ml-auto min-w-6 px-2 py-0.5 rounded-full text-center text-xs font-black ${isActive ? "bg-white text-[#7E22CE]" : "bg-[#A855F7] text-white"}`}
+                >
+                  {newInquiries}
+                </span>
+              )}
             </Link>
           );
         })}

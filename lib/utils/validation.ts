@@ -171,3 +171,13 @@ export const invoiceSchema = z.object({
   notes: z.string().optional().nullable().or(z.literal("")),
   payment_method: z.enum(["cash", "card", "bank_transfer", "pending"]).default("pending"),
 });
+
+// Only status and notes are editable; everything else is what the visitor submitted.
+export const inquiryUpdateSchema = z
+  .object({
+    status: z.enum(["new", "contacted", "booked", "closed"]).optional(),
+    notes: z.string().max(5000, "Notes must be 5000 characters or fewer").nullable().optional(),
+  })
+  .refine((v) => v.status !== undefined || v.notes !== undefined, {
+    message: "Nothing to update",
+  });
